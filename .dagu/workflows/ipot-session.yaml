@@ -4,6 +4,9 @@ description: IPOT — hold one logged in session open and scrape the latest trad
 container:
   image: python:3.11
   working_dir: /workspace
+  volumes:
+    # Wheels kept between runs, so a run installs when PyPI does not answer
+    - /srv/runners/cache/broksum:/cache
   env:
     - PYTHONUNBUFFERED: "1"
 
@@ -26,12 +29,9 @@ steps:
   - id: checkout
     run: runners clone
 
-  # tzdata: makes sure ZoneInfo("Asia/Jakarta") resolves whatever the image ships
   - id: install_deps
     depends: [checkout]
-    run: >-
-      sh -c "grep -vi '^playwright' requirements.txt > /tmp/requirements.txt
-      && pip install --no-cache-dir -r /tmp/requirements.txt tzdata"
+    run: bash .dagu/steps/install.sh
 
   - id: hold_session
     depends: [install_deps]
